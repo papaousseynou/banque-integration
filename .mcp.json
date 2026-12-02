@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "banque": {
+      "type": "http",
+      "url": "http://127.0.0.1:8001/mcp",
+      "tools": ["consulter_solde", "ajouter_client", "effectuer_virement"]
+    }
+  }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="SoapFaultToJson" xmlns="http://ws.apache.org/ns/synapse">
+  <payloadFactory media-type="json">
+    <format>{"erreur":"$1"}</format>
+    <args>
+      <arg evaluator="xml" expression="//faultstring/text()"/>
+    </args>
+  </payloadFactory>
+  <property name="HTTP_SC" value="422" scope="axis2"/>
+  <property name="messageType" value="application/json" scope="axis2"/>
+</sequence>

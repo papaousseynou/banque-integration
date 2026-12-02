@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:tns="http://esmt.sn/banque"
+           targetNamespace="http://esmt.sn/banque"
+           elementFormDefault="qualified">
+
+  <!-- addClient -->
+  <xs:element name="addClientRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="clientId"     type="xs:string"/>
+      <xs:element name="nom"          type="xs:string"/>
+      <xs:element name="soldeInitial" type="xs:long"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="addClientResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="clientId" type="xs:string"/>
+      <xs:element name="statut"   type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+
+  <!-- getSolde -->
+  <xs:element name="getSoldeRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="clientId" type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="getSoldeResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="clientId" type="xs:string"/>
+      <xs:element name="solde"    type="xs:long"/>
+      <xs:element name="devise"   type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+
+  <!-- addTransfer : "reference" rend l'opération idempotente -->
+  <xs:element name="addTransferRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="reference"   type="xs:string"/>
+      <xs:element name="source"      type="xs:string"/>
+      <xs:element name="destination" type="xs:string"/>
+      <xs:element name="montant"     type="xs:long"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="addTransferResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="reference"    type="xs:string"/>
+      <xs:element name="statut"       type="xs:string"/>
+      <xs:element name="soldeSource"  type="xs:long"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+
+  <!-- addPayment -->
+  <xs:element name="addPaymentRequest">
+    <xs:complexType><xs:sequence>
+      <xs:element name="reference"    type="xs:string"/>
+      <xs:element name="clientId"     type="xs:string"/>
+      <xs:element name="beneficiaire" type="xs:string"/>
+      <xs:element name="montant"      type="xs:long"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+  <xs:element name="addPaymentResponse">
+    <xs:complexType><xs:sequence>
+      <xs:element name="reference" type="xs:string"/>
+      <xs:element name="statut"    type="xs:string"/>
+    </xs:sequence></xs:complexType>
+  </xs:element>
+</xs:schema>

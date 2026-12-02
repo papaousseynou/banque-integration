@@ -1,0 +1,16 @@
+server:
+  port: 8761
+spring:
+  application:
+    name: eureka-server
+eureka:
+  instance:
+    hostname: eureka-server
+  client:
+    register-with-eureka: false     # il ne s'enregistre pas lui-même
+    fetch-registry: false
+  server:
+    enable-self-preservation: false          # DEV / démo uniquement (voir note)
+    eviction-interval-timer-in-ms: 5000
+    response-cache-update-interval-ms: 5000
+    wait-time-in-ms-when-sync-empty: 0

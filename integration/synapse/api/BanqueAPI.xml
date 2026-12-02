@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<api context="/banque" name="BanqueAPI" xmlns="http://ws.apache.org/ns/synapse">
+
+  <!-- GET /banque/clients/{id}/solde -->
+  <resource methods="GET" uri-template="/clients/{id}/solde">
+    <inSequence>
+      <payloadFactory media-type="xml">
+        <format>
+          <ban:getSoldeRequest xmlns:ban="http://esmt.sn/banque">
+            <ban:clientId>$1</ban:clientId>
+          </ban:getSoldeRequest>
+        </format>
+        <args>
+          <arg evaluator="xml" expression="$ctx:uri.var.id"/>
+        </args>
+      </payloadFactory>
+      <property name="messageType" value="text/xml" scope="axis2"/>
+      <property name="ContentType" value="text/xml" scope="axis2"/>
+      <call><endpoint key="BanqueSoapEP"/></call>
+      <filter xpath="boolean(//soapenv:Fault)"
+              xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+        <then><sequence key="SoapFaultToJson"/></then>
+        <else>
+          <payloadFactory media-type="json">
+            <format>{"clientId":"$1","solde":$2,"devise":"$3"}</format>
+            <args>
+              <arg evaluator="xml" expression="//ban:clientId/text()" xmlns:ban="http://esmt.sn/banque"/>
+              <arg evaluator="xml" expression="//ban:solde/text()"    xmlns:ban="http://esmt.sn/banque"/>
+              <arg evaluator="xml" expression="//ban:devise/text()"   xmlns:ban="http://esmt.sn/banque"/>
+            </args>
+          </payloadFactory>
+          <property name="messageType" value="application/json" scope="axis2"/>
+        </else>
+      </filter>
+      <respond/>
+    </inSequence>
+    <faultSequence><sequence key="ErreurJson"/></faultSequence>
+  </resource>
+
+  <!-- POST /banque/clients  {"clientId":"C004","nom":"Ali","soldeInitial":10000} -->
+  <resource methods="POST" uri-template="/clients">
+    <inSequence>
+      <payloadFactory media-type="xml">
+        <format>
+          <ban:addClientRequest xmlns:ban="http://esmt.sn/banque">
+            <ban:clientId>$1</ban:clientId>
+            <ban:nom>$2</ban:nom>
+            <ban:soldeInitial>$3</ban:soldeInitial>
+          </ban:addClientRequest>
+        </format>
+        <args>
+          <arg evaluator="json" expression="$.clientId"/>
+          <arg evaluator="json" expression="$.nom"/>
+          <arg evaluator="json" expression="$.soldeInitial"/>
+        </args>
+      </payloadFactory>
+      <property name="messageType" value="text/xml" scope="axis2"/>
+      <property name="ContentType" value="text/xml" scope="axis2"/>
+      <call><endpoint key="BanqueSoapEP"/></call>
+      <filter xpath="boolean(//soapenv:Fault)"
+              xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+        <then><sequence key="SoapFaultToJson"/></then>
+        <else>
+          <payloadFactory media-type="json">
+            <format>{"clientId":"$1","statut":"$2"}</format>
+            <args>
+              <arg evaluator="xml" expression="//ban:clientId/text()" xmlns:ban="http://esmt.sn/banque"/>
+              <arg evaluator="xml" expression="//ban:statut/text()"   xmlns:ban="http://esmt.sn/banque"/>
+            </args>
+          </payloadFactory>
+          <property name="HTTP_SC" value="201" scope="axis2"/>
+          <property name="messageType" value="application/json" scope="axis2"/>
+        </else>
+      </filter>
+      <respond/>
+    </inSequence>
+    <faultSequence><sequence key="ErreurJson"/></faultSequence>
+  </resource>
+
+  <!-- POST /banque/transferts  {"reference":"VIR-1","source":"C001","destination":"C002","montant":10000} -->
+  <resource methods="POST" uri-template="/transferts">
+    <inSequence>
+      <payloadFactory media-type="xml">
+        <format>
+          <ban:addTransferRequest xmlns:ban="http://esmt.sn/banque">
+            <ban:reference>$1</ban:reference>
+            <ban:source>$2</ban:source>
+            <ban:destination>$3</ban:destination>
+            <ban:montant>$4</ban:montant>
+          </ban:addTransferRequest>
+        </format>
+        <args>
+          <arg evaluator="json" expression="$.reference"/>
+          <arg evaluator="json" expression="$.source"/>
+          <arg evaluator="json" expression="$.destination"/>
+          <arg evaluator="json" expression="$.montant"/>
+        </args>
+      </payloadFactory>
+      <property name="messageType" value="text/xml" scope="axis2"/>
+      <property name="ContentType" value="text/xml" scope="axis2"/>
+      <call><endpoint key="BanqueSoapEP"/></call>
+      <filter xpath="boolean(//soapenv:Fault)"
+              xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/">
+        <then><sequence key="SoapFaultToJson"/></then>
+        <else>
+          <payloadFactory media-type="json">
+            <format>{"reference":"$1","statut":"$2","soldeSource":$3}</format>
+            <args>
+              <arg evaluator="xml" expression="//ban:reference/text()"   xmlns:ban="http://esmt.sn/banque"/>
+              <arg evaluator="xml" expression="//ban:statut/text()"      xmlns:ban="http://esmt.sn/banque"/>
+              <arg evaluator="xml" expression="//ban:soldeSource/text()" xmlns:ban="http://esmt.sn/banque"/>
+            </args>
+          </payloadFactory>
+          <property name="messageType" value="application/json" scope="axis2"/>
+        </else>
+      </filter>
+      <respond/>
+    </inSequence>
+    <faultSequence><sequence key="ErreurJson"/></faultSequence>
+  </resource>
+</api>

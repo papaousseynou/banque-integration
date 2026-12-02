@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<endpoint name="BanqueSoapEP" xmlns="http://ws.apache.org/ns/synapse">
+  <address uri="http://soap-banque:8080/ws" format="soap11">
+    <timeout>
+      <duration>10000</duration>
+      <responseAction>fault</responseAction>
+    </timeout>
+  </address>
+</endpoint>

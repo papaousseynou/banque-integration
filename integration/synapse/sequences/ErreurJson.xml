@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="ErreurJson" xmlns="http://ws.apache.org/ns/synapse">
+  <property name="HTTP_SC" value="502" scope="axis2"/>
+  <payloadFactory media-type="json">
+    <format>{"erreur":"Service SOAP indisponible","detail":"$1"}</format>
+    <args>
+      <arg evaluator="xml" expression="get-property('ERROR_MESSAGE')"/>
+    </args>
+  </payloadFactory>
+  <property name="messageType" value="application/json" scope="axis2"/>
+  <respond/>
+</sequence>

@@ -1,0 +1,58 @@
+server:
+  port: 8000
+spring:
+  application:
+    name: gateway
+  cloud:
+    gateway:
+      server:
+        webflux:                      # préfixe Gateway 4.3+
+          routes:
+            # Voie A : scénario nominal -> WSO2 MI (hôte fixe, MI n'est pas dans Eureka)
+            - id: banque-mi
+              uri: ${MI_BASE_URL:http://localhost:8290}
+              predicates:
+                - Path=/banque/**
+              filters:
+                - AddRequestHeader=X-Source, gateway
+
+            # Voie B : microservices, résolus par nom (lb://) via Eureka + LoadBalancer
+            - id: clients
+              uri: lb://clients-service
+              predicates:
+                - Path=/clients/**
+              filters:
+                - AddRequestHeader=X-Source, gateway
+
+            - id: comptes
+              uri: lb://comptes-service
+              predicates:
+                - Path=/comptes/**
+              filters:
+                - AddRequestHeader=X-Source, gateway
+                - name: Retry               # uniquement sur GET (jamais sur un POST : pas de double virement)
+                  args:
+                    retries: 3
+                    methods: GET
+                    series: SERVER_ERROR
+
+            - id: virements
+              uri: lb://virements-service
+              predicates:
+                - Path=/virements/**
+              filters:
+                - AddRequestHeader=X-Source, gateway
+
+banque:
+  api-keys: ${API_KEYS:dev-key}        # liste séparée par des virgules
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
+    register-with-eureka: false
+    registry-fetch-interval-seconds: 5
+  instance:
+    prefer-ip-address: true
+
+spring.cloud.loadbalancer.cache.enabled: false

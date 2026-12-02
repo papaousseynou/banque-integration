@@ -1,0 +1,409 @@
+{
+  "id": "BanqueVirement01",
+  "name": "Banque · Virement contrôlé",
+  "nodes": [
+    {
+      "id": "cda2d3d2-47db-5588-a2fe-23d04913d923",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "virement",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "e6939b4d-9f24-55be-a6b5-9defca91390c"
+    },
+    {
+      "id": "de6a431b-324f-5371-a53c-f94ea4bec0ab",
+      "name": "Clé webhook valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ef8d699b-ef3c-5efe-bbf7-6945cf302c51",
+              "leftValue": "={{ $json.headers[\"x-api-key\"] === $env.N8N_WEBHOOK_KEY }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ad52aeda-b304-5158-b4f4-b27f3db7c2f0",
+      "name": "Accès refusé",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        400,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"erreur\":\"Clé webhook invalide\"}",
+        "options": {
+          "responseCode": 403
+        }
+      }
+    },
+    {
+      "id": "6d106636-e038-539e-b4d6-c56c4d9e3743",
+      "name": "Requête valide ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        400,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "03934bcf-199a-543a-9f91-907e3ef746a4",
+              "leftValue": "={{ /^C[0-9]{3,9}$/.test($json.body.source) && /^C[0-9]{3,9}$/.test($json.body.destination) && $json.body.source !== $json.body.destination && Number.isSafeInteger($json.body.montant) && $json.body.montant > 0 && $json.body.montant <= 1000000 && /^[A-Za-z0-9_-]{1,64}$/.test($json.body.reference) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "45b53c28-c193-5983-98b7-87bf7fda0684",
+      "name": "Requête invalide",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        600,
+        300
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"erreur\":\"Champs de virement invalides\"}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "c432bc7d-10b8-5f8d-a67c-2c85a0101da5",
+      "name": "Consulter le solde",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "parameters": {
+        "url": "=http://gateway:8000/banque/clients/{{ $('Webhook').first().json.body.source }}/solde",
+        "options": {
+          "timeout": 7000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.BANQUE_API_KEY }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "id": "b2ebea23-30be-5803-948e-94fb962fad1b",
+      "name": "Solde suffisant ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d1c04529-5659-58a6-b6ec-905ce89a6d03",
+              "leftValue": "={{ Number($json.solde) >= $('Webhook').first().json.body.montant }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "7e345ae6-6d76-55c8-8650-42b6d38c6e8d",
+      "name": "Exécuter le virement",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        -130
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://gateway:8000/banque/transferts",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Webhook').first().json.body) }}",
+        "options": {
+          "timeout": 7000
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.BANQUE_API_KEY }}"
+            }
+          ]
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 500
+    },
+    {
+      "id": "e957a5d5-cc67-5c23-b031-2b98bde6cddc",
+      "name": "Notifier le succès",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -130
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://mailpit:8025/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({From:{Email:\"banque@esmt.test\"},To:[{Email:($('Webhook').first().json.body.source).toLowerCase()+\"@esmt.test\"}],Subject:\"Virement exécuté\",Text:\"Référence \"+$('Webhook').first().json.body.reference+\" | Montant \"+$('Webhook').first().json.body.montant+\" FCFA\"}) }}",
+        "options": {
+          "timeout": 7000
+        }
+      }
+    },
+    {
+      "id": "5f9738f4-0601-5e52-ba7b-daf7ded9e5d6",
+      "name": "Notifier le refus",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        120
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://mailpit:8025/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({From:{Email:\"banque@esmt.test\"},To:[{Email:($('Webhook').first().json.body.source).toLowerCase()+\"@esmt.test\"}],Subject:\"Virement refusé\",Text:\"Référence \"+$('Webhook').first().json.body.reference+\" | Montant \"+$('Webhook').first().json.body.montant+\" FCFA\"}) }}",
+        "options": {
+          "timeout": 7000
+        }
+      }
+    },
+    {
+      "id": "44ad3a3b-5a50-5e64-a6cf-541b21a77dfe",
+      "name": "Retour succès",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1400,
+        -130
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($(\"Exécuter le virement\").first().json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "494f8776-cce7-58e8-a386-dff7271db40c",
+      "name": "Retour fonds insuffisants",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        120
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"statut\":\"REFUSE\",\"erreur\":\"Fonds insuffisants\"}",
+        "options": {
+          "responseCode": 422
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Clé webhook valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clé webhook valide ?": {
+      "main": [
+        [
+          {
+            "node": "Requête valide ?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Accès refusé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requête valide ?": {
+      "main": [
+        [
+          {
+            "node": "Consulter le solde",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Requête invalide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consulter le solde": {
+      "main": [
+        [
+          {
+            "node": "Solde suffisant ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solde suffisant ?": {
+      "main": [
+        [
+          {
+            "node": "Exécuter le virement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notifier le refus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exécuter le virement": {
+      "main": [
+        [
+          {
+            "node": "Notifier le succès",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notifier le succès": {
+      "main": [
+        [
+          {
+            "node": "Retour succès",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notifier le refus": {
+      "main": [
+        [
+          {
+            "node": "Retour fonds insuffisants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "BanqueErreurs001"
+  },
+  "active": false
+}

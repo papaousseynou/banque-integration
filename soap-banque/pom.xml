@@ -1,0 +1,59 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>sn.esmt.banque</groupId>
+    <artifactId>banque-parent</artifactId>
+    <version>1.0.0</version>
+    <relativePath>../pom.xml</relativePath>
+  </parent>
+  <artifactId>soap-banque</artifactId>
+
+<dependencies>
+  <dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-webservices</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>wsdl4j</groupId>
+    <artifactId>wsdl4j</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>jakarta.xml.bind</groupId>
+    <artifactId>jakarta.xml.bind-api</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>org.glassfish.jaxb</groupId>
+    <artifactId>jaxb-runtime</artifactId>
+  </dependency>
+  <dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-test</artifactId>
+    <scope>test</scope>
+  </dependency>
+</dependencies>
+
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-maven-plugin</artifactId>
+    </plugin>
+    <plugin>
+      <groupId>org.jvnet.jaxb</groupId>
+      <artifactId>jaxb-maven-plugin</artifactId>
+      <version>4.0.8</version>
+      <executions>
+        <execution>
+          <goals><goal>generate</goal></goals>
+        </execution>
+      </executions>
+      <configuration>
+        <schemaDirectory>${project.basedir}/src/main/resources</schemaDirectory>
+        <schemaIncludes><include>banque.xsd</include></schemaIncludes>
+        <generatePackage>sn.esmt.banque.ws.gen</generatePackage>
+        <generateDirectory>${project.build.directory}/generated-sources/xjc</generateDirectory>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+</project>

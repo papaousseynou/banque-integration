@@ -1,0 +1,104 @@
+name: esmt-banque
+
+x-spring: &spring
+  restart: unless-stopped
+
+x-discovery: &discovery
+  EUREKA_URL: http://eureka-server:8761/eureka/
+  MI_API_URL: http://wso2mi:8290/banque
+
+services:
+  soap-banque:
+    <<: *spring
+    build:
+      context: .
+      dockerfile: docker/spring.Dockerfile
+      args: { MODULE: soap-banque }
+  wso2mi:
+    build: ./integration
+    depends_on: [soap-banque]
+  eureka-server:
+    <<: *spring
+    build:
+      context: .
+      dockerfile: docker/spring.Dockerfile
+      args: { MODULE: services/eureka-server }
+    ports: ["127.0.0.1:8761:8761"]
+  gateway:
+    <<: *spring
+    build:
+      context: .
+      dockerfile: docker/spring.Dockerfile
+      args: { MODULE: services/gateway }
+    environment:
+      <<: *discovery
+      MI_BASE_URL: http://wso2mi:8290
+      API_KEYS: ${BANQUE_API_KEY:-classe-banque-local}
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [wso2mi, eureka-server]
+  clients-service:
+    <<: *spring
+    build:
+      context: .
+      dockerfile: docker/spring.Dockerfile
+      args: { MODULE: services/clients-service }
+    environment: *discovery
+    depends_on: [wso2mi, eureka-server]
+  comptes-service:
+    <<: *spring
+    build:
+      context: .
+      dockerfile: docker/spring.Dockerfile
+      args: { MODULE: services/comptes-service }
+    environment: *discovery
+    deploy:
+      replicas: 2
+    depends_on: [wso2mi, eureka-server]
+  virements-service:
+    <<: *spring
+    build:
+      context: .
+      dockerfile: docker/spring.Dockerfile
+      args: { MODULE: services/virements-service }
+    environment: *discovery
+    depends_on: [wso2mi, eureka-server, comptes-service]
+  n8n:
+    image: n8nio/n8n:2.3.6
+    ports: ["127.0.0.1:5678:5678"]
+    environment:
+      BANQUE_API_KEY: ${BANQUE_API_KEY:-classe-banque-local}
+      N8N_WEBHOOK_KEY: ${N8N_WEBHOOK_KEY:-classe-webhook-local}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      GENERIC_TIMEZONE: Africa/Dakar
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflow:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -f /home/node/.n8n/.banque-importee ]; then
+          n8n import:workflow --separate --input=/workflow
+          n8n publish:workflow --id=BanqueVirement01
+          touch /home/node/.n8n/.banque-importee
+        fi
+        exec n8n start
+    depends_on: [gateway, mailpit]
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+    ports: ["127.0.0.1:8025:8025"]
+  mcp:
+    build: ./mcp-banque
+    environment:
+      BANQUE_API_URL: http://gateway:8000/banque
+      BANQUE_API_KEY: ${BANQUE_API_KEY:-classe-banque-local}
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/virement
+      N8N_WEBHOOK_KEY: ${N8N_WEBHOOK_KEY:-classe-webhook-local}
+      MCP_TRANSPORT: streamable-http
+      MCP_HOST: 0.0.0.0
+    ports: ["127.0.0.1:8001:8001"]
+    depends_on: [gateway, n8n]
+
+volumes:
+  n8n_data:

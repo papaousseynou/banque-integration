@@ -1,0 +1,54 @@
+{
+  "id": "BanqueErreurs001",
+  "name": "Banque · Alerte technique",
+  "nodes": [
+    {
+      "id": "bf85d6ee-fc90-51ac-a781-95e1a45a8e75",
+      "name": "Erreur du workflow",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ceff973c-8e91-523b-80fe-c030062d6894",
+      "name": "Alerter sur la boîte de test",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://mailpit:8025/api/v1/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({From:{Email:\"banque@esmt.test\"},To:[{Email:\"admin@esmt.test\"}],Subject:\"Échec du workflow Banque\",Text:\"Exécution \"+($json.execution?.id ?? \"inconnue\")}) }}",
+        "options": {
+          "timeout": 7000
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Erreur du workflow": {
+      "main": [
+        [
+          {
+            "node": "Alerter sur la boîte de test",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
