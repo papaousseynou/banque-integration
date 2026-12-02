@@ -1,2 +1,4 @@
 mcp==1.26.0
 httpx==0.28.1
+# Roues CPython 3.12 publiées pour Linux ARM64 et x86-64.
+rpds-py==0.30.0
